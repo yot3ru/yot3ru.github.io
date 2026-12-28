@@ -158,7 +158,7 @@
     });
 
     const loadAssets = async () => {
-      const images = [...document.images];
+      const images = [...document.images].filter((image) => !image.hasAttribute('data-entry-skip'));
       images.forEach((image) => { image.loading = 'eager'; });
       const tasks: Promise<unknown>[] = [
         decodeImage('/img/lufi-mark.svg'),

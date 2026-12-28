@@ -140,7 +140,8 @@ const initialsOf = (name: string) =>
 
   @media (max-width: 759px) {
     .reviews {
-      padding-bottom: clamp(2rem, 6vw, 3rem);
+      /* Clears the overhanging author card and the incoming Contact curve. */
+      padding-bottom: clamp(5.5rem, 22vw, 7rem);
     }
   }
 
@@ -347,9 +348,6 @@ const initialsOf = (name: string) =>
     line-height: 1.2;
     letter-spacing: -0.015em;
     color: var(--bone);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .review-author__designation {

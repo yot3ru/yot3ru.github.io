@@ -1,19 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from '../components/Icon.astro';
+import Capabilities from '../components/Capabilities.astro';
 import LivingMaterial from '../components/LivingMaterial.astro';
 import LabGallery from '../components/LabGallery.astro';
 import VideoShowcase from '../components/VideoShowcase.astro';
 import ReviewsSection from '../components/ReviewsSection.astro';
 import { photographyRows } from '../data/photographyWork';
-
-const capabilities = [
-  { key: 'identity', name: 'Graphic design', detail: 'Identities, campaigns and visual systems built to be recognized, then used.', proof: 'Type, image and hierarchy in one visual language.', href: '#lab' },
-  { key: 'film', name: 'Film & motion', detail: 'Edit, titles and moving images with a reason for every frame.', proof: 'Pace, cut and feeling working together.', href: '#film' },
-  { key: 'image', name: 'Photography', detail: 'Images with clear framing, light and intent—from product to people and place.', proof: 'Art direction before the shutter.', href: '#photography' },
-  { key: 'production', name: 'Video production', detail: 'A visual idea carried from shoot planning through the final cut.', proof: 'A point of view that survives production.', href: '#film' },
-  { key: 'digital', name: 'Digital experiences', detail: 'Websites and interfaces that are clear to use and distinctive to see.', proof: 'Structure and interaction that earn their place.', href: '#contact' },
-];
 ---
 
 <BaseLayout title="LUFI — Independent creative studio" description="LUFI is an independent creative studio in Colombo. We make identities, images, film and digital experiences with a clear point of view.">
@@ -35,29 +27,7 @@ const capabilities = [
     </div>
   </section>
 
-  <section class="capabilities section-pad" id="capabilities" aria-labelledby="capabilities-title" data-motion-section data-surface="dark">
-    <div class="section-heading capabilities__header">
-      <h2 id="capabilities-title" class="motion-heading">
-        <span class="motion-line capabilities__title-main"><span>The work<br />takes</span></span>
-        <span class="motion-line capabilities__title-accent"><span><em>different<br />forms.</em></span></span>
-      </h2>
-    </div>
-    <ol class="capabilities__list">
-      {capabilities.map((item, index) => (
-        <li class="capability-row">
-          <a class="capability-row__link" href={item.href}>
-            <span class="capability-row__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            <h3 class="capability-row__name">{item.name}</h3>
-            <div class="capability-row__copy">
-              <p class="capability-row__detail">{item.detail}</p>
-              <p class="capability-row__proof">{item.proof}</p>
-            </div>
-            <span class="capability-row__arrow" aria-hidden="true"><Icon name="arrow-up-right" /></span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  </section>
+  <Capabilities />
 
   <LabGallery />
 
