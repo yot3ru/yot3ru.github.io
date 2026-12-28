@@ -26,24 +26,26 @@ const capabilities = [
             </button>
           </h3>
           <div class="form__panel" id={`form-panel-${item.key}`} role="region" aria-labelledby={`form-${item.key}`}>
-            <img
-              class="form__card"
-              src={`/img/cap-${item.key}-640.webp`}
-              srcset={`/img/cap-${item.key}-640.webp 480w, /img/cap-${item.key}.webp 900w`}
-              sizes="(min-width: 1000px) 24vw, (min-width: 600px) 31vw, 34vw"
-              width="900"
-              height="1200"
-              alt=""
-              loading="lazy"
-              data-entry-skip={index === 0 ? undefined : ''}
-              decoding="async"
-            />
-            <div class="form__copy">
-              <p>{item.detail}</p>
-              <a class="form__link" href={item.href}>
-                <span>{item.action}</span>
-                <Icon name="arrow-up-right" class="form__arrow" />
-              </a>
+            <div class="form__inner">
+              <img
+                class="form__card"
+                src={`/img/cap-${item.key}-640.webp`}
+                srcset={`/img/cap-${item.key}-640.webp 480w, /img/cap-${item.key}.webp 900w`}
+                sizes="(min-width: 1000px) 24vw, (min-width: 600px) 31vw, 34vw"
+                width="900"
+                height="1200"
+                alt=""
+                loading="lazy"
+                data-entry-skip={index === 0 ? undefined : ''}
+                decoding="async"
+              />
+              <div class="form__copy">
+                <p>{item.detail}</p>
+                <a class="form__link" href={item.href}>
+                  <span>{item.action}</span>
+                  <Icon name="arrow-up-right" class="form__arrow" />
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -77,8 +79,11 @@ const capabilities = [
 
   /* Bone holds the set. Ink marks the one that is open. */
   .forms__deck {
+    --form-time: 540ms;
+    --form-ease: cubic-bezier(.4, 0, .1, 1);
     display: grid;
     gap: 2px;
+    overflow-anchor: none;
     padding: var(--radius-pad);
     border-radius: var(--radius-frame);
     background: var(--bone);
@@ -88,6 +93,9 @@ const capabilities = [
   .form {
     min-width: 0;
     border-radius: var(--radius-inner);
+    transition:
+      background-color 130ms linear,
+      color 130ms linear;
   }
 
   .form[data-active] {
@@ -135,15 +143,41 @@ const capabilities = [
     }
   }
 
+  /* One form closes while the next opens, on the same curve, so the deck keeps its height. */
   .form__panel {
     display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--form-time) var(--form-ease),
+      visibility 0s;
+  }
+
+  .form__inner {
+    display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-    gap: clamp(1rem, 4vw, 2.5rem);
-    padding: 0.25rem clamp(0.9rem, 3vw, 1.75rem) clamp(0.9rem, 3vw, 1.75rem);
+    gap: 0 clamp(1rem, 4vw, 2.5rem);
+    min-height: 0;
+    padding-inline: clamp(0.9rem, 3vw, 1.75rem);
+    overflow: hidden;
+    transition: opacity 320ms ease-out 140ms;
+  }
+
+  .form__card,
+  .form__copy {
+    margin-block: 0.25rem clamp(0.9rem, 3vw, 1.75rem);
   }
 
   :global(.js) .form:not([data-active]) .form__panel {
-    display: none;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--form-time) var(--form-ease),
+      visibility 0s var(--form-time);
+  }
+
+  :global(.js) .form:not([data-active]) .form__inner {
+    opacity: 0;
+    transition: opacity 110ms linear;
   }
 
   .form__card {
@@ -226,17 +260,51 @@ const capabilities = [
 
     :global(.js) .form[data-active] .form__button {
       background: var(--ink);
+      color: var(--bone);
     }
 
-    :global(.js) .form__panel {
+    :global(.js) .form__button {
+      transition:
+        background-color 260ms var(--ease-out-soft),
+        color 260ms var(--ease-out-soft);
+    }
+
+    /* Forms share one cell. The new one fades in over the last, so Bone never flashes through. */
+    :global(.js) .form .form__panel,
+    :global(.js) .form:not([data-active]) .form__panel {
       grid-column: 2;
       grid-row: 1 / -1;
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      gap: clamp(1.5rem, 2.2vw, 2.5rem);
-      padding: clamp(1.25rem, 1.8vw, 2rem);
+      grid-template-rows: 1fr;
       border-radius: var(--radius-inner);
       background: var(--ink);
       color: var(--bone);
+    }
+
+    :global(.js) .form[data-active] .form__panel {
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 380ms var(--ease-out-soft);
+    }
+
+    :global(.js) .form:not([data-active]) .form__panel {
+      opacity: 0;
+      transition:
+        opacity 0s 380ms,
+        visibility 0s 380ms;
+    }
+
+    :global(.js) .form .form__inner,
+    :global(.js) .form:not([data-active]) .form__inner {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: clamp(1.5rem, 2.2vw, 2.5rem);
+      padding: clamp(1.25rem, 1.8vw, 2rem);
+      opacity: 1;
+      transition: none;
+    }
+
+    .form__card,
+    .form__copy {
+      margin-block: 0;
     }
 
     .form__copy p {
@@ -267,10 +335,17 @@ const capabilities = [
   }
 
   @media (prefers-reduced-motion: reduce) {
+    :global(.motion-ready) .forms__deck,
+    .forms__deck .form,
+    .forms__deck .form .form__button,
+    :global(.js) .forms__deck .form .form__panel,
+    :global(.js) .forms__deck .form .form__inner {
+      transition: none !important;
+    }
+
     :global(.motion-ready) .forms__deck {
       opacity: 1;
       transform: none;
-      transition: none;
     }
   }
 </style>
@@ -293,8 +368,16 @@ const capabilities = [
   forms.forEach((form) => {
     const button = form.querySelector<HTMLButtonElement>('.form__button');
     button?.addEventListener('click', () => {
-      if (form.hasAttribute('data-active')) return;
-      const before = button.getBoundingClientRect().top;
+      const current = forms.find((item) => item.hasAttribute('data-active'));
+      if (!current || current === form) return;
+
+      // Work out where the opened card will settle, before anything starts moving.
+      const stacked = form.offsetHeight > 0;
+      const name = button.getBoundingClientRect();
+      const closing = current.querySelector<HTMLElement>('.form__panel')?.offsetHeight ?? 0;
+      const opening = form.querySelector<HTMLElement>('.form__inner')?.scrollHeight ?? 0;
+      const top = name.top - (forms.indexOf(current) < forms.indexOf(form) ? closing : 0);
+      const bottom = top + name.height + opening;
 
       forms.forEach((item) => {
         const open = item === form;
@@ -302,27 +385,11 @@ const capabilities = [
         item.querySelector('.form__button')?.setAttribute('aria-expanded', String(open));
       });
 
-      // Closing a form above moves the page; keep the tapped name under the finger.
-      const shift = button.getBoundingClientRect().top - before;
-      if (Math.abs(shift) > 1) scrollBy({ top: shift, behavior: 'instant' });
-
-      // On phones and tablets, bring the opened card fully into view.
-      const bottom = form.getBoundingClientRect().bottom + 16 - innerHeight;
-      const room = button.getBoundingClientRect().top - 80;
-      if (form.offsetHeight && bottom > 0 && room > 0) {
-        scrollBy({ top: Math.min(bottom, room), behavior: reduced.matches ? 'instant' : 'smooth' });
-      }
-
-      if (reduced.matches) return;
-      const timing = { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' } as const;
-      form.querySelector('.form__card')?.animate(
-        [{ opacity: 0, transform: 'translate3d(0,14px,0) rotate(-1.5deg)' }, { opacity: 1, transform: 'none' }],
-        timing,
-      );
-      form.querySelector('.form__copy')?.animate(
-        [{ opacity: 0, transform: 'translate3d(0,8px,0)' }, { opacity: 1, transform: 'none' }],
-        { ...timing, delay: 60 },
-      );
+      // Only scroll when the card would settle off screen.
+      if (!stacked) return;
+      const clear = 80;
+      const shift = top < clear ? top - clear : Math.min(Math.max(bottom + 16 - innerHeight, 0), top - clear);
+      if (Math.abs(shift) > 1) scrollBy({ top: shift, behavior: reduced.matches ? 'instant' : 'smooth' });
     });
   });
 </script>
