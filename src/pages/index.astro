@@ -8,11 +8,11 @@ import ReviewsSection from '../components/ReviewsSection.astro';
 import { photographyRows } from '../data/photographyWork';
 
 const capabilities = [
-  { key: 'identity', name: 'Graphic design', detail: 'Identities, campaigns and visual systems built to be recognized, then used.', proof: 'Type, image and hierarchy in one visual language.', image: '/img/cap-identity.webp', small: '/img/cap-identity-640.webp', width: 900, height: 1200, alt: 'Tarot card I: Light Academia engraving of a drafting compass, fountain pen, stacked books, olive branches and a Cinnabar sun.' },
-  { key: 'film', name: 'Film & motion', detail: 'Edit, titles and moving images with a reason for every frame.', proof: 'Pace, cut and feeling working together.', image: '/img/cap-film.webp', small: '/img/cap-film-640.webp', width: 900, height: 1200, alt: 'Tarot card II: Light Academia engraving of a celestial film reel, winged hourglasses, crescent moons and Cinnabar rays.' },
-  { key: 'image', name: 'Photography', detail: 'Images with clear framing, light and intent—from product to people and place.', proof: 'Art direction before the shutter.', image: '/img/cap-photography.webp', small: '/img/cap-photography-640.webp', width: 900, height: 1200, alt: 'Tarot card III: Light Academia engraving of a vintage camera obscura lens eye framed by prisms, laurel wreaths and a Cinnabar eclipse.' },
-  { key: 'production', name: 'Video production', detail: 'A visual idea carried from shoot planning through the final cut.', proof: 'A point of view that survives production.', image: '/img/cap-production.webp', small: '/img/cap-production-640.webp', width: 900, height: 1200, alt: 'Tarot card IV: Light Academia engraving of a classical theatre arch with a cinema projector casting a Cinnabar light beam.' },
-  { key: 'digital', name: 'Digital experiences', detail: 'Websites and interfaces that are clear to use and distinctive to see.', proof: 'Structure and interaction that earn their place.', image: '/img/cap-digital.webp', small: '/img/cap-digital-640.webp', width: 900, height: 1200, alt: 'Tarot card V: Light Academia engraving of an antique astrolabe, geometric portal, Cinnabar constellations and a sculpted hand.' },
+  { key: 'identity', name: 'Graphic design', detail: 'Identities, campaigns and visual systems built to be recognized, then used.', proof: 'Type, image and hierarchy in one visual language.', href: '#lab' },
+  { key: 'film', name: 'Film & motion', detail: 'Edit, titles and moving images with a reason for every frame.', proof: 'Pace, cut and feeling working together.', href: '#video' },
+  { key: 'image', name: 'Photography', detail: 'Images with clear framing, light and intent—from product to people and place.', proof: 'Art direction before the shutter.', href: '#photography' },
+  { key: 'production', name: 'Video production', detail: 'A visual idea carried from shoot planning through the final cut.', proof: 'A point of view that survives production.', href: '#video' },
+  { key: 'digital', name: 'Digital experiences', detail: 'Websites and interfaces that are clear to use and distinctive to see.', proof: 'Structure and interaction that earn their place.', href: '#contact' },
 ];
 ---
 
@@ -35,56 +35,28 @@ const capabilities = [
     </div>
   </section>
 
-  <section class="capabilities section-pad" id="capabilities" aria-labelledby="capabilities-title" data-capability data-active="identity" data-motion-section data-surface="dark">
+  <section class="capabilities section-pad" id="capabilities" aria-labelledby="capabilities-title" data-motion-section data-surface="dark">
     <div class="section-heading capabilities__header">
       <h2 id="capabilities-title" class="motion-heading">
         <span class="motion-line capabilities__title-main"><span>The work<br />takes</span></span>
         <span class="motion-line capabilities__title-accent"><span><em>different<br />forms.</em></span></span>
       </h2>
     </div>
-    <div class="capabilities__layout">
-      <div class="capabilities__tabs" role="tablist" aria-label="LUFI capabilities" aria-orientation="vertical">
-        {capabilities.map((item, index) => (
-          <div class="capability-item" data-selected={index === 0 ? 'true' : 'false'}>
-            <button
-              class="capability-tab"
-              type="button"
-              role="tab"
-              id={`tab-${item.key}`}
-              aria-controls={`panel-${item.key}`}
-              aria-selected={index === 0 ? 'true' : 'false'}
-              tabindex={index === 0 ? 0 : -1}
-              data-key={item.key}
-            >
-              <span class="capability-tab__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-              <span class="capability-tab__name">{item.name}</span>
-              <span class="capability-tab__arrow" aria-hidden="true"><Icon name="arrow-up-right" /></span>
-            </button>
-            <div class="capability-panel" role="tabpanel" id={`panel-${item.key}`} aria-labelledby={`tab-${item.key}`} hidden={index !== 0}>
-              <p class="capability-panel__detail">{item.detail}</p>
+    <ol class="capabilities__list">
+      {capabilities.map((item, index) => (
+        <li class="capability-row">
+          <a class="capability-row__link" href={item.href}>
+            <span class="capability-row__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+            <h3 class="capability-row__name">{item.name}</h3>
+            <div class="capability-row__copy">
+              <p class="capability-row__detail">{item.detail}</p>
+              <p class="capability-row__proof">{item.proof}</p>
             </div>
-          </div>
-        ))}
-      </div>
-      <div class="capabilities__panels">
-        <div class="capabilities__deck" data-capability-deck aria-hidden="true">
-          {capabilities.map((item, index) => (
-            <figure class="tarot-card" data-card-index={index} data-offset={index}>
-              <img
-                src={item.image}
-                srcset={`${item.small} 480w, ${item.image} ${item.width}w`}
-                sizes="(min-width: 760px) 22rem, 78vw"
-                alt={item.alt}
-                width={item.width}
-                height={item.height}
-                loading="eager"
-                decoding="async"
-              />
-            </figure>
-          ))}
-        </div>
-      </div>
-    </div>
+            <span class="capability-row__arrow" aria-hidden="true"><Icon name="arrow-up-right" /></span>
+          </a>
+        </li>
+      ))}
+    </ol>
   </section>
 
   <LabGallery />
