@@ -4,11 +4,11 @@ LUFI's website is the studio's current demonstration of taste. It does not imita
 
 ## Visual system
 
-- **Palette:** Ink `#181715`, Bone `#EBE7E0`, Cinnabar `#CD474C` throughout. Large Cinnabar fields include 15% Ink for readable Bone labels.
+- **Palette:** Ink `#181715`, Bone `#EBE7E0`, Cinnabar `#CD474C` throughout. Bone on Cinnabar is about 3.6:1, so text on the Contact field stays at large-text sizes. The navigation bar adds 15% Ink there to keep its small Bone labels readable.
 - **Type:** Funnel Display for statements and capability selection; DM Sans for reading and interface; Zodiak Italic for a restrained editorial accent. All fonts are self-hosted.
 - **Grid:** Mobile-first single column with `clamp(1.25rem, 5vw, 5.5rem)` outer gutters. At 700px, selected sections become asymmetric two-column spreads. Content can grow naturally; no section clips to the viewport.
-- **Rhythm:** Loud Ink hero, quiet Bone point of view, assertive Cinnabar capabilities, Ink Lab, quiet Bone thinking, Ink process and a strong Cinnabar contact finish.
-- **Motif:** Bone paper, Ink reflective material and Cinnabar fabric or pigment. The same responsive WebGL material animates in the hero and behind the studio mark; the lower instance initializes only near view. LUFI Lab shows the studio's supplied graphic artwork on an Ink field.
+- **Rhythm:** Ink and Bone alternate from the hero to Kind words, with Cinnabar as an accent. Contact is the only full Cinnabar field, so the page ends on its strongest colour.
+- **Motif:** Ink reflective material with Cinnabar highlights. The same responsive WebGL material animates in the hero and behind the studio mark; the lower instance initializes only near view. LUFI Lab shows the studio's supplied graphic artwork on a Bone field.
 
 ## Interaction
 
@@ -16,7 +16,7 @@ LUFI's website is the studio's current demonstration of taste. It does not imita
 - First entry begins as a clean Ink field at true zero. The LUFI mark behaves as a flat vessel: a Bone liquid level rises from below while its Cinnabar surface changes through irregular Bézier contours. Its fill reflects decoded page images, brand fonts, the logo and the hero material. Offscreen images are brought into the loading gate before reveal; the fill reaches the top only after those assets settle. The finished mark then dissolves into the already-painted hero. Warm reloads use the same asset gate. Reduced motion keeps the asset gate but removes the liquid transition. If loading stalls for a full minute, the page releases in a degraded state rather than trapping the visitor.
 - One primary interactive moment: the folded chrome material from LUFI's earlier live site, with a slow jelly-like response to pointer movement. A long, gradual horizontal mask leaves the headline on Ink while the metal comes forward on the right. The shader tries WebGL2, then WebGL1. If neither can render, the field remains solid Ink without a substitute image.
 - The hero keeps “Make something” fixed and rotates 22 short endings. Each cycle is shuffled; endings with the same starting letter have at least two other endings between them. Reduced-motion visitors see the original static line.
-- Capability titles are real tabs, work by click, touch and arrow keys, and update a labeled LUFI study. All content remains available without hover.
+- Capabilities is an indexed list of links. Each row leads to the matching section: Lab, Moving image, Photography or Contact.
 - LUFI Lab has two continuous artwork streams moving in opposite directions. A visible control pauses both streams; mouse hover and keyboard focus pause them temporarily. Paused and reduced-motion visitors can browse each row manually. Motion stops offscreen and in hidden tabs.
 - Fine-pointer devices use a LUFI precision cursor: a tightly tracked 6px core and a 24px follower with slight inertia. It replaces the native arrow only after successful initialization. Ink and Bone are the default section-aware colors; Cinnabar appears for action states, while Cinnabar surfaces use Ink for contrast.
 - Link, CTA and media states come from one delegated state system. Presses compress by a few percent, fast movement introduces a maximum 6% directional stretch, and the single animation loop stops once the follower settles. Text restores the native I-beam. Touch, coarse-pointer and reduced-motion devices retain their native cursor.
@@ -32,8 +32,8 @@ LUFI's website is the studio's current demonstration of taste. It does not imita
 
 ## Asset truth
 
-The graphic artwork in LUFI Lab comes from the owner's `Graphic Designs` folder. Its 19 images are optimized for the web and shown without invented client names, dates, metrics, testimonials or outcomes. Other generated illustrations remain labeled as LUFI studies, not client commissions.
+The graphic artwork in LUFI Lab comes from the owner's `Graphic Designs` folder. Its 18 images are optimized for the web and shown without invented client names, dates, metrics or outcomes. Other generated illustrations remain labeled as LUFI studies, not client commissions.
 
 ## Content and accessibility rules
 
-Use short, specific language. Keep a generous reading measure, visible focus states, semantic headings and controlled contrast. At 320px, every line and image must reflow within the viewport. No reveal animation may be required to see content. The contact section awaits real WhatsApp and email details; it must not invent either one.
+Use short, specific language. Keep a generous reading measure, visible focus states, semantic headings and controlled contrast. At 320px, every line and image must reflow within the viewport. No reveal animation may be required to see content. The contact section uses the studio's real email and WhatsApp details.

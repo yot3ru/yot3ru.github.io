@@ -188,10 +188,11 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:Funnel,Arial,sans-serif;font-wei
   --nav-logo-filter: grayscale(1) brightness(0);
 }
 .site-header[data-surface="accent"] {
-  --nav-ink: var(--ink);
-  --nav-muted: rgba(24,23,21,.72);
-  --nav-dot: var(--bone);
-  --nav-glass: rgba(205,71,76,.58);
+  /* 15% Ink over Cinnabar keeps small Bone labels above 4.5:1. */
+  --nav-ink: var(--bone);
+  --nav-muted: var(--bone);
+  --nav-dot: var(--ink);
+  --nav-glass: rgba(24,23,21,.15);
   --nav-logo-color: var(--bone);
   --nav-logo-filter: grayscale(1) brightness(0);
 }
@@ -640,7 +641,8 @@ body { background: var(--ink); color: var(--bone); }
 
 /* Incoming section owns its iOS G2-continuous curve, so both move as one stacked surface. */
 main > section { position: relative; }
-main > section:not(:first-child)::before {
+main > section:not(:first-child)::before,
+.site-footer::before {
   content: "";
   position: absolute;
   z-index: 4;
@@ -676,17 +678,19 @@ main > section:not(:first-child)::before {
 .studio { --section-surface: var(--ink); }
 .video-showcase { --section-surface: var(--bone); }
 .reviews { --section-surface: var(--ink); }
-.contact { --section-surface: var(--red); }
+.site-footer { --section-surface: var(--red); }
 
 /* Keep stacked surfaces connected. The curve grows into place while the
    section content uses the existing reveal motion above. */
-.motion-ready main > section[data-motion-section]::before {
+.motion-ready main > section[data-motion-section]::before,
+.motion-ready .site-footer[data-motion-section]::before {
   transform: translate(-50%, -100%) scaleY(.72);
   transform-origin: center bottom;
   transition: transform 760ms var(--ease-out-primary);
   will-change: transform;
 }
-.motion-ready main > section[data-motion-section][data-in-view]::before {
+.motion-ready main > section[data-motion-section][data-in-view]::before,
+.motion-ready .site-footer[data-motion-section][data-in-view]::before {
   transform: translate(-50%, -100%) scaleY(1);
   will-change: auto;
 }

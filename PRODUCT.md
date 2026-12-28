@@ -10,11 +10,11 @@ Potential clients arrive by referral, Instagram or WhatsApp, often on a phone. T
 
 ## Truth boundaries
 
-LUFI offers graphic design, video editing, photography, videography and UI/UX. Art direction connects these disciplines. There is no verified client roster, award history, testimonial set or project outcomes to publish. LUFI Lab displays graphic artwork supplied by the owner without claiming unverified client work. Generated imagery elsewhere is labeled LUFI Study or studio experiment. Contact values remain unlinked until the owner supplies real details.
+LUFI offers graphic design, video editing, photography, videography and UI/UX. Art direction connects these disciplines. There is no verified client roster, award history or project outcomes to publish. LUFI Lab displays graphic artwork supplied by the owner without claiming unverified client work. Pieces credited to Mignite are the studio's own work. Kind words shows four testimonials with names, roles and photos stored in `src/data/reviews.ts`. Contact uses contact@lufi.lk and the studio WhatsApp number.
 
 ## Information architecture
 
-One static page: LUFI hero → point of view → capabilities → LUFI Lab → how we think → how we work → about → contact. There are no portfolio pages, project cards or case-study routes. Navigation uses anchors. `/404.html` and `/sitemap.xml` support the static site.
+One static page: hero → point of view → capabilities → graphic work (Lab) → principles → photography → studio → moving image → kind words → contact. There are no portfolio pages or case-study routes. Navigation uses anchors. `/404.html` and `/sitemap.xml` support the static site.
 
 ## Technical delivery
 
@@ -28,11 +28,11 @@ Bone `#EBE7E0`, Ink `#181715`, Cinnabar `#CD474C`. Funnel Display, DM Sans and Z
 
 - Mobile first, readable at 320px without horizontal overflow.
 - No cut-off content or forced section paging.
-- Keyboard-accessible navigation and tabs, visible focus and semantic HTML.
+- Keyboard-accessible navigation, visible focus and semantic HTML.
 - Reduced-motion control for text and galleries, no essential content hidden by JavaScript.
 - Fast static HTML and an entry gate that decodes page imagery and fonts before reveal; no video in the critical path.
 - Build must pass `npm run build` before publication.
 
 ## Pending owner input
 
-Verified WhatsApp number and email address are needed to activate contact buttons. A real Instagram URL can be added if supplied.
+A real Instagram URL can be added if supplied.
