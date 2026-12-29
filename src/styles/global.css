@@ -90,10 +90,8 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:Funnel,Arial,sans-serif;font-wei
 @keyframes lufi-line-in{from{opacity:0;transform:translate3d(0,105%,0)}to{opacity:1;transform:none}}
 @keyframes lufi-field-in{from{opacity:0;transform:scale(1.012)}to{opacity:1;transform:none}}
 @keyframes lufi-scroll-cue{0%,12%{opacity:0;transform:translateY(-5px)}28%{opacity:1}72%{opacity:1;transform:translateY(5px)}88%,100%{opacity:0;transform:translateY(9px)}}
-.motion-ready .site-header .brand,.motion-ready .site-header .nav-desktop,.motion-ready .site-header .menu-open{animation:lufi-settle var(--duration-base) var(--ease-out-primary) both}
-.motion-ready .site-header .brand{animation-delay:var(--entry-motion-delay,0ms)}
+.motion-ready .site-header .nav-desktop,.motion-ready .site-header .menu-open{animation:lufi-settle var(--duration-base) var(--ease-out-primary) both}
 .motion-ready .site-header .nav-desktop,.motion-ready .site-header .menu-open{animation-delay:calc(var(--entry-motion-delay,0ms) + 60ms)}
-.motion-ready .hero__field{animation:lufi-field-in 1100ms var(--ease-out-soft) var(--entry-motion-delay,0ms) both}
 .motion-ready .hero__statement .motion-line:first-child>span{animation:lufi-line-in var(--duration-hero) var(--ease-out-primary) calc(var(--entry-motion-delay,0ms) + 120ms) both}
 .motion-ready .hero__statement .motion-line:nth-child(2)>em{animation:lufi-line-in var(--duration-hero) var(--ease-out-primary) calc(var(--entry-motion-delay,0ms) + 200ms) both}
 .motion-ready .hero__scroll{animation:lufi-settle var(--duration-base) var(--ease-out-primary) calc(var(--entry-motion-delay,0ms) + 440ms) both}

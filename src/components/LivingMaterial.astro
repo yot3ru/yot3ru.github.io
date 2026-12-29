@@ -262,17 +262,6 @@ const { priority = false } = Astro.props;
       }
   };
 
-  roots.forEach((root, instanceIndex) => {
-    if (root.hasAttribute('data-material-priority') || !('IntersectionObserver' in window)) {
-      initialiseMaterial(root, instanceIndex);
-      return;
-    }
-
-    const warmup = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      warmup.disconnect();
-      initialiseMaterial(root, instanceIndex);
-    }, { rootMargin: '320px 0px', threshold: 0 });
-    warmup.observe(root);
-  });
+  // Every material is built behind the entry loader. Each one only draws while on screen.
+  roots.forEach(initialiseMaterial);
 </script>

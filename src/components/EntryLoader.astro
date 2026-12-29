@@ -1,139 +1,344 @@
-<div class="entry-loader" data-entry-loader data-phase="waiting" aria-hidden="true">
-  <div class="entry-loader__stage" data-entry-stage>
-    <span class="entry-loader__ghost" aria-hidden="true"></span>
-    <span class="entry-loader__mark">
-      <svg
-        class="entry-loader__liquid"
-        data-entry-wave
-        viewBox="0 0 120 220"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          class="entry-loader__liquid-body"
-          d="M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16 L128 240 L-8 240 Z"
-        >
-          <animate
-            attributeName="d"
-            dur="1.55s"
-            repeatCount="indefinite"
-            calcMode="spline"
-            keyTimes="0;.17;.39;.62;.81;1"
-            keySplines=".37 0 .63 1;.31 0 .69 1;.42 0 .58 1;.34 0 .66 1;.39 0 .61 1"
-            values="M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16 L128 240 L-8 240 Z;
-                    M-8 16 C6 19 15 8 29 14 S52 20 65 11 S87 6 101 16 S118 21 128 13 L128 240 L-8 240 Z;
-                    M-8 12 C3 17 15 18 29 10 S51 8 64 16 S87 20 101 14 S117 7 128 12 L128 240 L-8 240 Z;
-                    M-8 15 C5 7 17 12 28 17 S50 19 64 12 S86 8 100 15 S118 18 128 11 L128 240 L-8 240 Z;
-                    M-8 13 C4 20 16 16 28 11 S51 6 65 15 S86 19 100 10 S117 11 128 17 L128 240 L-8 240 Z;
-                    M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16 L128 240 L-8 240 Z"
-          />
-        </path>
-        <path
-          class="entry-loader__liquid-surface"
-          d="M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16"
-        >
-          <animate
-            attributeName="d"
-            dur="1.55s"
-            repeatCount="indefinite"
-            calcMode="spline"
-            keyTimes="0;.17;.39;.62;.81;1"
-            keySplines=".37 0 .63 1;.31 0 .69 1;.42 0 .58 1;.34 0 .66 1;.39 0 .61 1"
-            values="M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16;
-                    M-8 16 C6 19 15 8 29 14 S52 20 65 11 S87 6 101 16 S118 21 128 13;
-                    M-8 12 C3 17 15 18 29 10 S51 8 64 16 S87 20 101 14 S117 7 128 12;
-                    M-8 15 C5 7 17 12 28 17 S50 19 64 12 S86 8 100 15 S118 18 128 11;
-                    M-8 13 C4 20 16 16 28 11 S51 6 65 15 S86 19 100 10 S117 11 128 17;
-                    M-8 14 C3 8 14 20 27 13 S50 7 63 15 S86 21 99 12 S118 9 128 16"
-          />
-        </path>
-      </svg>
-    </span>
-  </div>
+---
+import source from '../../public/img/lufi-logo.svg?raw';
+
+// The loader draws the real logo file, so the two can never drift apart.
+const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]);
+---
+
+<div class="entry-loader" data-entry-loader data-phase="waiting" data-shapes={JSON.stringify(shapes)} aria-hidden="true">
+  <canvas data-entry-canvas></canvas>
 </div>
 
 <script>
+  /*
+   * A drop lands, liquid lines race round the LUFI mark, then flood inward until it is solid.
+   * The flood follows real loading progress. The mark slides over, the letters pour in, and the
+   * finished logo flies into its place in the navigation while the hero surfaces behind it.
+   */
+  type Point = [number, number];
+  type Piece = {
+    exact: Path2D;
+    points: Point[];
+    length: number;
+    /** Distance along the outline where the liquid enters. */
+    entry: number;
+    /** Half the thickest part of the shape: how far the flood has to travel. */
+    depth: number;
+    seed: number;
+  };
+  type Drop = { x: number; y: number; vx: number; vy: number; r: number; born: number; life: number };
+
   const root = document.documentElement;
   const loader = document.querySelector<HTMLElement>('[data-entry-loader]');
-  const stage = loader?.querySelector<HTMLElement>('[data-entry-stage]');
+  const canvas = loader?.querySelector<HTMLCanvasElement>('[data-entry-canvas]');
+  const context = canvas?.getContext('2d');
 
-  if (!root.classList.contains('entry-active') || !loader || !stage) {
+  if (!root.classList.contains('entry-active') || !loader || !canvas || !context) {
     loader?.remove();
+    root.classList.add('motion-ready');
+    root.classList.remove('entry-active');
+    delete root.dataset.entryMode;
   } else {
     window.clearTimeout((window as Window & { __lufiEntryFailSafe?: number }).__lufiEntryFailSafe);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const mode = root.dataset.entryMode === 'warm' ? 'warm' : 'cold';
+    const pace = root.dataset.entryMode === 'warm' ? 1.2 : 1;
     const startedAt = performance.now();
-    if (reducedMotion) {
-      stage.querySelector<SVGSVGElement>('[data-entry-wave]')?.pauseAnimations();
-    }
+    const c = context;
 
-    // Intentional build + hold delay before the curtain-lift unveil
-    const timing = reducedMotion
-      ? { duration: 0, hold: 60, exit: 180, heroDelay: 0 }
-      : mode === 'warm'
-        ? { duration: 1250, hold: 380, exit: 620, heroDelay: 60 }
-        : { duration: 1850, hold: 520, exit: 720, heroDelay: 90 };
-
-    let aborted = false;
-    let released = false;
     let assetRatio = 0;
     let assetsDone = false;
-    let displayedProgress = 0;
-    let tickerFrame = 0;
 
-    const wait = (duration: number) => new Promise<void>((resolve) => window.setTimeout(resolve, duration));
-    const nextPaint = () => new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    });
     const tabGuard = (event: KeyboardEvent) => {
       if (event.key === 'Tab') event.preventDefault();
     };
-    const abort = () => {
-      aborted = true;
-      cancelAnimationFrame(tickerFrame);
-      document.removeEventListener('keydown', tabGuard, true);
-    };
     document.addEventListener('keydown', tabGuard, true);
-    window.addEventListener('lufi-entry-abort', abort, { once: true });
 
-    const applyVisualProgress = (p: number) => {
-      const clamped = Math.max(0, Math.min(1, p));
-      loader.style.setProperty('--entry-fill-offset', `${(102 - clamped * 100).toFixed(3)}%`);
+    const TAU = Math.PI * 2;
+    const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
+    const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+    const span = (value: number, from: number, to: number) => clamp((value - from) / (to - from));
+    const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const easeBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+    type Colour = [number, number, number];
+    const INK: Colour = [24, 23, 21];
+    const CINNABAR: Colour = [205, 71, 76];
+    const COAL: Colour = [51, 47, 42];
+    const blend = (a: Colour, b: Colour, t: number): Colour => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+    const css = (colour: Colour) => `rgb(${colour.map(Math.round).join(' ')})`;
+
+    /* ---------- Logo geometry, in the logo file's own units ---------- */
+
+    const LOGO = { x: 200, y: 200, w: 551, h: 260.834 };
+    const HOLE = { x: 269.3, y: 368.6, r: 30.4 };
+    const SVG = 'http://www.w3.org/2000/svg';
+    const makePiece = (d: string, entryAt: Point, depth: number, seed: number): Piece => {
+      const path = document.createElementNS(SVG, 'path');
+      path.setAttribute('d', d);
+      const length = path.getTotalLength();
+      const count = Math.round(length / 2.6);
+      const points: Point[] = [];
+      let entry = 0;
+      let nearest = Infinity;
+      for (let i = 0; i < count; i++) {
+        const at = (i / count) * length;
+        const p = path.getPointAtLength(at);
+        points.push([p.x, p.y]);
+        const distance = Math.hypot(p.x - entryAt[0], p.y - entryAt[1]);
+        if (distance < nearest) {
+          nearest = distance;
+          entry = at;
+        }
+      }
+      return { exact: new Path2D(d), points, length, entry, depth, seed };
+    };
+    const [fShape, dotShape, stemShape, lShape, uShape, markShape] = JSON.parse(loader.dataset.shapes ?? '[]') as string[];
+    const mark = makePiece(markShape, [HOLE.x, HOLE.y + HOLE.r], 40, 1);
+    const letters = [
+      makePiece(lShape, [342, 460], 35, 2),
+      makePiece(uShape, [470, 460], 37, 3),
+      makePiece(fShape, [584, 460], 35, 4),
+      makePiece(stemShape, [684, 460], 35, 5),
+      makePiece(dotShape, [751, 200], 32, 6),
+    ];
+
+    const ripple = (piece: Piece, amount: number, time: number) => {
+      const path = new Path2D();
+      const s = piece.seed * 1.7;
+      piece.points.forEach(([x, y], index) => {
+        const dx = Math.sin(y * 0.062 + time * 5.1 + s) + Math.sin((x + y) * 0.031 - time * 3.7 + s) * 0.8;
+        const dy = Math.cos(x * 0.058 - time * 4.6 + s) + Math.sin((x - y) * 0.027 + time * 3.1) * 0.8;
+        if (index) path.lineTo(x + dx * amount, y + dy * amount);
+        else path.moveTo(x + dx * amount, y + dy * amount);
+      });
+      path.closePath();
+      return path;
     };
 
-    const runProgressTimeline = () => new Promise<void>((resolve) => {
-      if (reducedMotion || timing.duration === 0) {
-        applyVisualProgress(1);
-        resolve();
+    /**
+     * Three liquid lines follow the outline, one inside the next. `trace` runs them round the
+     * shape from the entry point; `flood` widens each until the bands meet and the shape is solid.
+     */
+    const pour = (piece: Piece, trace: number, flood: number, time: number, colour: Colour, ground: Colour) => {
+      if (trace <= 0) return;
+      const wobble = (1 - easeInOut(clamp(flood))) * 2.6;
+      if (flood >= 1) {
+        c.fillStyle = css(colour);
+        c.fill(piece.exact, 'evenodd');
         return;
       }
-      const timelineStart = performance.now();
-      const tick = (now: number) => {
-        if (aborted) {
-          resolve();
-          return;
+      const outline = ripple(piece, wobble, time);
+      const rings = 3;
+      const gap = piece.depth / rings;
+      c.save();
+      c.clip(outline, 'evenodd');
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      for (let ring = rings - 1; ring >= 0; ring--) {
+        const run = easeInOut(span(trace, ring * 0.17, 0.66 + ring * 0.17));
+        const fill = easeInOut(span(flood, ring * 0.16, 0.6 + ring * 0.2));
+        const inset = ring * gap;
+        if (run > 0) {
+          // Until the flood closes them, inner lines leave a gap that keeps travelling.
+          const reach = piece.length * run * (ring ? mix(0.8, 1, fill) : 1);
+          c.strokeStyle = css(colour);
+          c.lineWidth = 2 * (inset + mix(ring ? 3.4 : 4.6, gap + 3, fill));
+          if (reach < piece.length * 0.999) {
+            c.setLineDash([reach, piece.length - reach + 0.01]);
+            c.lineDashOffset = -(piece.entry - reach / 2 + time * (ring % 2 ? -210 : 170) * (ring ? 1 : 0));
+          } else {
+            c.setLineDash([]);
+          }
+          c.stroke(outline);
         }
-        const elapsed = now - timelineStart;
-        const t = Math.min(1, elapsed / timing.duration);
-        const timeCurve = t < 0.5
-          ? 4 * t * t * t
-          : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-        const ceiling = assetsDone ? 1 : Math.min(0.92, Math.max(0.18, assetRatio));
-        const target = Math.min(timeCurve, ceiling);
-        displayedProgress += (target - displayedProgress) * (assetsDone && t >= 1 ? 0.28 : 0.18);
-
-        if (assetsDone && t >= 1 && displayedProgress >= 0.994) {
-          applyVisualProgress(1);
-          resolve();
-          return;
+        if (ring) {
+          c.setLineDash([]);
+          c.strokeStyle = css(ground);
+          c.lineWidth = 2 * inset;
+          c.stroke(outline);
         }
-        applyVisualProgress(displayedProgress);
-        tickerFrame = requestAnimationFrame(tick);
-      };
-      tickerFrame = requestAnimationFrame(tick);
-    });
+      }
+      c.restore();
+    };
+
+    /* ---------- Spray ---------- */
+
+    const drops: Drop[] = [];
+    let noise = 11;
+    const random = () => {
+      noise = (noise * 16807) % 2147483647;
+      return noise / 2147483647;
+    };
+    const splash = (x: number, y: number, count: number, force: number, now: number) => {
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI * (0.08 + 0.84 * ((i + random() * 0.7) / count));
+        const speed = force * (0.55 + random() * 0.6);
+        drops.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 2.4 + random() * random() * 8, born: now, life: 0.62 + random() * 0.3 });
+      }
+    };
+    const paintDrops = (now: number, colour: Colour) => {
+      c.fillStyle = css(colour);
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const drop = drops[i];
+        const age = now - drop.born;
+        if (age > drop.life) {
+          drops.splice(i, 1);
+          continue;
+        }
+        const vy = drop.vy + 1500 * age;
+        const size = drop.r * (1 - Math.pow(age / drop.life, 3));
+        const stretch = clamp(Math.hypot(drop.vx, vy) / 900, 0, 0.7);
+        c.beginPath();
+        c.ellipse(drop.x + drop.vx * age, drop.y + drop.vy * age + 750 * age * age, size * (1 + stretch), size * (1 - stretch * 0.4), Math.atan2(vy, drop.vx), 0, TAU);
+        c.fill();
+      }
+    };
+
+    /* ---------- Stage ---------- */
+
+    let width = 0;
+    let height = 0;
+    let ratio = 1;
+    const measure = () => {
+      ratio = Math.min(devicePixelRatio || 1, 2);
+      width = loader.clientWidth;
+      height = loader.clientHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+
+    const brand = document.querySelector<HTMLElement>('.site-header .brand');
+    const brandImage = brand?.querySelector('img');
+    const home = () => {
+      const box = brand?.getBoundingClientRect();
+      const wide = brandImage?.offsetWidth;
+      if (!box || !wide) return null;
+      const colour = getComputedStyle(brand as HTMLElement, '::before').backgroundColor.match(/[\d.]+/g)?.map(Number);
+      // Matches the masked wordmark: full width of the image, centred in the link.
+      return { x: box.left, y: box.top + box.height / 2 - (wide * LOGO.h) / LOGO.w / 2, scale: wide / LOGO.w, colour: (colour?.slice(0, 3) ?? [235, 231, 224]) as Colour };
+    };
+
+    const FALL = 0.34;
+    const TRACE = 0.78;
+    const NAME = 1.02;
+    const HOLD = 0.34;
+    const FLIGHT = 0.95;
+    let time = 0;
+    let flood = 0;
+    let named = -1;
+    let landed = false;
+    let flying = -1;
+    let shown = false;
+    let finished = false;
+    let frame = 0;
+    let last = performance.now();
+    const splashed = new Set<Piece>();
+
+    const reveal = () => {
+      root.style.setProperty('--entry-motion-delay', '0ms');
+      root.classList.add('motion-ready');
+      try { sessionStorage.setItem('lufi-entry-seen', '1'); } catch {}
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', measure);
+      document.removeEventListener('keydown', tabGuard, true);
+      root.classList.remove('entry-active');
+      loader.remove();
+      delete root.dataset.entryMode;
+      window.dispatchEvent(new Event('lufi-entry-done'));
+    };
+
+    const paint = (now: number) => {
+      // Runs on its own clock: a busy moment slows the drawing down instead of skipping part of it.
+      const delta = Math.min((now - last) / 1000, 0.04) * pace;
+      last = now;
+      time += delta;
+
+      // Loading drives the flood. It can never look finished before it is.
+      const tracing = span(time, FALL, FALL + TRACE);
+      const goal = assetsDone ? 1 : assetRatio * 0.72;
+      if (tracing > 0.55) flood = Math.min(goal, flood + delta * 1.7);
+      if (flood >= 1 && named < 0) named = time;
+      const naming = named < 0 ? 0 : (time - named) / NAME;
+      if (flying < 0 && named >= 0 && time - named > NAME + HOLD) flying = time;
+      const flight = flying < 0 ? 0 : clamp((time - flying) / FLIGHT);
+      const travel = easeInOut(flight);
+
+      // The mark opens centre stage, then makes room for the name.
+      const slide = easeInOut(clamp(naming / 0.62));
+      const fit = Math.min(width * 0.7, 600, height * 0.9) / LOGO.w;
+      const solo = Math.min(fit * 1.75, (height * 0.42) / LOGO.h);
+      let scale = mix(solo, fit, slide);
+      let x = mix(width / 2 - 69.3 * solo, width / 2 - (LOGO.w / 2) * fit, slide);
+      let y = height / 2 - (LOGO.h / 2) * scale;
+      const nest = flight > 0 ? home() : null;
+      if (nest) {
+        scale = Math.exp(mix(Math.log(scale), Math.log(nest.scale), travel));
+        x = mix(x, nest.x, travel);
+        y = mix(y, nest.y, travel);
+      }
+
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.clearRect(0, 0, width, height);
+      c.globalAlpha = 1 - easeInOut(span(flight, 0.05, 0.85));
+      c.fillStyle = css(INK);
+      c.fillRect(0, 0, width, height);
+      c.globalAlpha = nest || !flight ? 1 : 1 - travel;
+      c.translate(x, y);
+      c.scale(scale, scale);
+      c.translate(-LOGO.x, -LOGO.y);
+
+      // The first drop falls into the mark's round opening.
+      const fall = span(time, 0, FALL);
+      const drain = easeInOut(span(flood, 0.25, 0.95));
+      if (drain < 1) {
+        const from = LOGO.y - (height / 2) / scale - 120;
+        const squash = landed ? Math.exp(-(time - FALL) * 9) * Math.cos((time - FALL) * 26) * 0.34 : -0.42 * fall;
+        c.fillStyle = css(CINNABAR);
+        c.beginPath();
+        c.ellipse(HOLE.x, mix(from, HOLE.y, fall * fall), HOLE.r * (1 + squash) * (1 - drain), HOLE.r * (1 - squash) * (1 - drain), 0, 0, TAU);
+        c.fill();
+      }
+      if (fall >= 1 && !landed) {
+        landed = true;
+        splash(HOLE.x, HOLE.y, 11, 620, time);
+      }
+
+      const settle = nest ? travel : 0;
+      const target = nest?.colour ?? CINNABAR;
+      pour(mark, tracing, flood, time, blend(blend(CINNABAR, COAL, easeInOut(span(naming, 0.12, 0.7))), target, settle), INK);
+      letters.forEach((letter, index) => {
+        const start = 0.1 + index * 0.095;
+        const progress = span(naming, start, start + 0.52);
+        if (progress <= 0) return;
+        if (!splashed.has(letter)) {
+          splashed.add(letter);
+          const at = letter.points[Math.floor((letter.entry / letter.length) * letter.points.length) % letter.points.length];
+          splash(at[0], at[1] - 6, 3, 380, time);
+        }
+        const rise = 1 - easeBack(clamp(progress * 1.5));
+        c.save();
+        c.translate(0, rise * 34);
+        pour(letter, clamp(progress * 1.5), span(progress, 0.3, 1), time, blend(CINNABAR, target, settle), INK);
+        c.restore();
+      });
+      paintDrops(time, CINNABAR);
+
+      if (!shown && flight > 0.42) {
+        shown = true;
+        reveal();
+      }
+      if (flight >= 1) finish();
+    };
+
+    const tick = (now: number) => {
+      paint(now);
+      if (!finished) frame = requestAnimationFrame(tick);
+    };
 
     const decodeImage = (source: string) => {
       const image = new Image();
@@ -141,9 +346,8 @@
       image.src = source;
       return image.decode();
     };
-    const materialReady = () => new Promise<void>((resolve) => {
-      const material = document.querySelector<HTMLElement>('.hero [data-material]');
-      if (!material || ['true', 'fallback'].includes(material.dataset.ready ?? '')) {
+    const materialReady = (material: HTMLElement) => new Promise<void>((resolve) => {
+      if (['true', 'fallback'].includes(material.dataset.ready ?? '')) {
         resolve();
         return;
       }
@@ -158,11 +362,11 @@
     });
 
     const loadAssets = async () => {
-      const images = [...document.images].filter((image) => !image.hasAttribute('data-entry-skip'));
+      const images = [...document.images];
       images.forEach((image) => { image.loading = 'eager'; });
       const tasks: Promise<unknown>[] = [
         decodeImage('/img/lufi-mark.svg'),
-        materialReady(),
+        ...[...document.querySelectorAll<HTMLElement>('[data-material]')].map(materialReady),
         ...images.map((image) => image.decode()),
       ];
       if (document.fonts) {
@@ -195,60 +399,29 @@
       else root.dataset.entryReady = 'true';
     };
 
-    const release = async () => {
-      if (released || aborted) return;
-      released = true;
-      loader.dataset.phase = 'settling';
-      await wait(timing.hold);
-      if (aborted) return;
-
-      loader.dataset.phase = 'complete';
-      root.style.setProperty('--entry-motion-delay', `${timing.heroDelay}ms`);
-      root.classList.add('motion-ready');
-      try { sessionStorage.setItem('lufi-entry-seen', '1'); } catch {}
-
-      await nextPaint();
-      if (aborted) return;
-      loader.style.pointerEvents = 'none';
-
-      if (!reducedMotion) {
-        stage.animate(
-          [
-            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1.04)' },
-            { opacity: 0, transform: 'translate3d(0, -24px, 0) scale(0.96)' },
-          ],
-          { duration: Math.round(timing.exit * 0.72), easing: 'cubic-bezier(.3, 0, .8, .15)', fill: 'forwards' },
-        );
-      }
-
-      const exit = loader.animate(
-        reducedMotion
-          ? [{ opacity: 1 }, { opacity: 0 }]
-          : [
-              { clipPath: 'inset(0 0 0% 0)', transform: 'translate3d(0, 0%, 0)' },
-              { clipPath: 'inset(0 0 100% 0)', transform: 'translate3d(0, -8%, 0)' },
-            ],
-        {
-          duration: timing.exit,
-          easing: reducedMotion ? 'ease-out' : 'cubic-bezier(.76, 0, .24, 1)',
-          fill: 'forwards',
-        },
-      );
-      try { await exit.finished; } catch {}
-
-      document.removeEventListener('keydown', tabGuard, true);
-      window.removeEventListener('lufi-entry-abort', abort);
-      loader.remove();
-      root.classList.remove('entry-active');
-      delete root.dataset.entryMode;
-    };
-
     const run = async () => {
-      await nextPaint();
-      if (aborted) return;
-      loader.dataset.phase = 'forming';
-      await Promise.all([loadAssets(), runProgressTimeline()]);
-      await release();
+      if (!reducedMotion) {
+        loader.dataset.phase = 'drawing';
+        frame = requestAnimationFrame(tick);
+        await loadAssets();
+        return;
+      }
+      // Reduced motion: the finished logo, held still until everything is ready.
+      const scale = Math.min(width * 0.7, 600, height * 0.9) / LOGO.w;
+      c.setTransform(ratio, 0, 0, ratio, 0, 0);
+      c.fillStyle = css(INK);
+      c.fillRect(0, 0, width, height);
+      c.translate(width / 2 - (LOGO.w / 2) * scale, height / 2 - (LOGO.h / 2) * scale);
+      c.scale(scale, scale);
+      c.translate(-LOGO.x, -LOGO.y);
+      c.fillStyle = css(COAL);
+      c.fill(mark.exact, 'evenodd');
+      c.fillStyle = css(CINNABAR);
+      letters.forEach((letter) => c.fill(letter.exact, 'evenodd'));
+      await loadAssets();
+      reveal();
+      try { await loader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished; } catch {}
+      finish();
     };
 
     void run();

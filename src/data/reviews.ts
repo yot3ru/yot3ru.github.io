@@ -14,7 +14,7 @@ export const reviews: ReviewItem[] = [
     designation: 'UX Lead',
     quote:
       "I had a great experience working with Lufi on graphic design projects. I'm really happy with the quality, creativity, and attention to detail. Great service and definitely recommend!",
-    avatar: '/img/reviews/daneshwara-vidulanga.jpg',
+    avatar: '/img/reviews/daneshwara-vidulanga.webp',
   },
   {
     id: 'samanali-amashakya',
@@ -22,7 +22,7 @@ export const reviews: ReviewItem[] = [
     designation: 'Executive Merchandiser · MAS',
     quote:
       'Working with Lufi on my design projects was a fantastic experience. Their creativity, professionalism, and eye for detail really stood out in the final results. Highly recommend!',
-    avatar: '/img/reviews/samanali-amashakya.jpg',
+    avatar: '/img/reviews/samanali-amashakya.webp',
   },
   {
     id: 'nawod-medawela',
@@ -30,7 +30,7 @@ export const reviews: ReviewItem[] = [
     designation: 'Lead Auditor - IMS · SGS',
     quote:
       'Lufi did an amazing job on our Digital Platform needs. From the creative concepts to the polished final files, everything was handled with great care and precision. Truly top-notch service!',
-    avatar: '/img/reviews/nawod-medawela.jpg',
+    avatar: '/img/reviews/nawod-medawela.webp',
   },
   {
     id: 'samanthi-ranasinghe',
@@ -38,6 +38,6 @@ export const reviews: ReviewItem[] = [
     designation: 'Additional Secretary · MOH',
     quote:
       "I am extremely pleased with Lufi's designs for my presentations and social media posts. Their creativity, attention to detail, and professional quality exceeded expectations. Highly recommend!",
-    avatar: '/img/reviews/samanthi-ranasinghe.jpg',
+    avatar: '/img/reviews/samanthi-ranasinghe.webp',
   },
 ];

@@ -541,17 +541,19 @@ const aspectPadding = (ratio?: string) => {
       if (frame?.dataset.directEmbed === 'true') mountIframe(frame);
     };
 
-    if (typeof IntersectionObserver !== 'undefined') {
-      const observer = new IntersectionObserver((entries, obs) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          mountActiveEmbed();
-          obs.disconnect();
-        });
-      }, { rootMargin: '320px 0px' });
-      observer.observe(section);
-    } else {
+    // The players start loading as soon as the entry loader leaves, well before anyone scrolls here.
+    const mountAll = () => slides.forEach((slide) => {
+      const frame = slide.querySelector<HTMLElement>('[data-video-frame]');
+      if (frame?.dataset.directEmbed === 'true') mountIframe(frame);
+    });
+    const prepare = () => {
       mountActiveEmbed();
+      window.setTimeout(mountAll, 1800);
+    };
+    if (document.documentElement.classList.contains('entry-active')) {
+      window.addEventListener('lufi-entry-done', prepare, { once: true });
+    } else {
+      prepare();
     }
 
     slides.forEach((slide) => {

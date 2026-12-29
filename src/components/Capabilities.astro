@@ -35,8 +35,7 @@ const capabilities = [
                 width="900"
                 height="1200"
                 alt=""
-                loading="lazy"
-                data-entry-skip={index === 0 ? undefined : ''}
+                loading="eager"
                 decoding="async"
               />
               <div class="form__copy">
@@ -354,16 +353,6 @@ const capabilities = [
   const deck = document.querySelector<HTMLElement>('[data-forms]');
   const forms = [...(deck?.querySelectorAll<HTMLElement>('[data-form]') ?? [])];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-
-  // Closed cards skip the entry loader, then load just before the deck is reached.
-  if (deck) {
-    const preload = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      preload.disconnect();
-      deck.querySelectorAll('img').forEach((image) => { image.loading = 'eager'; });
-    }, { rootMargin: '100% 0px' });
-    preload.observe(deck);
-  }
 
   forms.forEach((form) => {
     const button = form.querySelector<HTMLButtonElement>('.form__button');
