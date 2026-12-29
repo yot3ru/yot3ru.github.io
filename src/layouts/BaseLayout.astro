@@ -33,9 +33,10 @@ const socialImage = new URL(image, Astro.site);
       .entry-loader{display:none;position:fixed;inset:0;z-index:2147483647;width:100%;height:100svh;min-height:100svh;opacity:1;pointer-events:auto;contain:strict}
       @supports(height:100dvh){.entry-loader{height:100dvh}}
       html[data-entry-mode] .entry-loader{display:block}
-      .entry-loader[data-phase=waiting]{background:#181715}
       .entry-loader canvas{display:block;width:100%;height:100%}
-      html.entry-active,html.entry-active body{overflow:hidden}
+      html.entry-active,html.entry-active body{overflow:hidden;background:#181715}
+      /* The page itself stays unseen and fades in. An overlay alone leaves the strip behind phone status bars uncovered. Just above zero, so the browser draws it ahead of the reveal. */
+      html.entry-active :is(main>*,.site-footer){opacity:var(--entry-page,.001)!important}
       html.entry-active:not(.motion-ready) :is(.site-header,.hero__content){visibility:hidden}
       /* The loader flies the logo into this spot, so the real one waits for it to land. */
       html.entry-active .site-header .brand{visibility:hidden;animation:none!important}

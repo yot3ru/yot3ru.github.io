@@ -57,8 +57,11 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
     const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
     const mix = (a: number, b: number, t: number) => a + (b - a) * t;
     const span = (value: number, from: number, to: number) => clamp((value - from) / (to - from));
-    const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    const easeBack = (t: number) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+    // Starts and stops with no jolt in speed or acceleration, and stays gentle in the middle.
+    const ease = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+    // Leaves gently, then takes most of its time settling.
+    const glide = (t: number) => ease(1 - Math.pow(1 - t, 1.7));
+    const settleOut = (t: number) => 1 - Math.pow(1 - t, 4);
     type Colour = [number, number, number];
     const INK: Colour = [24, 23, 21];
     const CINNABAR: Colour = [205, 71, 76];
@@ -75,7 +78,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       const path = document.createElementNS(SVG, 'path');
       path.setAttribute('d', d);
       const length = path.getTotalLength();
-      const count = Math.round(length / 2.6);
+      const count = Math.round(length / 3.4);
       const points: Point[] = [];
       let entry = 0;
       let nearest = Infinity;
@@ -105,8 +108,8 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       const path = new Path2D();
       const s = piece.seed * 1.7;
       piece.points.forEach(([x, y], index) => {
-        const dx = Math.sin(y * 0.062 + time * 5.1 + s) + Math.sin((x + y) * 0.031 - time * 3.7 + s) * 0.8;
-        const dy = Math.cos(x * 0.058 - time * 4.6 + s) + Math.sin((x - y) * 0.027 + time * 3.1) * 0.8;
+        const dx = Math.sin(y * 0.05 + time * 2.5 + s) + Math.sin((x + y) * 0.026 - time * 1.8 + s) * 0.8;
+        const dy = Math.cos(x * 0.047 - time * 2.2 + s) + Math.sin((x - y) * 0.023 + time * 1.6) * 0.8;
         if (index) path.lineTo(x + dx * amount, y + dy * amount);
         else path.moveTo(x + dx * amount, y + dy * amount);
       });
@@ -120,7 +123,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
      */
     const pour = (piece: Piece, trace: number, flood: number, time: number, colour: Colour, ground: Colour) => {
       if (trace <= 0) return;
-      const wobble = (1 - easeInOut(clamp(flood))) * 2.6;
+      const wobble = (1 - ease(clamp(flood))) * 2.6;
       if (flood >= 1) {
         c.fillStyle = css(colour);
         c.fill(piece.exact, 'evenodd');
@@ -134,8 +137,8 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       c.lineJoin = 'round';
       c.lineCap = 'round';
       for (let ring = rings - 1; ring >= 0; ring--) {
-        const run = easeInOut(span(trace, ring * 0.17, 0.66 + ring * 0.17));
-        const fill = easeInOut(span(flood, ring * 0.16, 0.6 + ring * 0.2));
+        const run = ease(span(trace, ring * 0.17, 0.66 + ring * 0.17));
+        const fill = ease(span(flood, ring * 0.16, 0.6 + ring * 0.2));
         const inset = ring * gap;
         if (run > 0) {
           // Until the flood closes them, inner lines leave a gap that keeps travelling.
@@ -144,7 +147,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
           c.lineWidth = 2 * (inset + mix(ring ? 3.4 : 4.6, gap + 3, fill));
           if (reach < piece.length * 0.999) {
             c.setLineDash([reach, piece.length - reach + 0.01]);
-            c.lineDashOffset = -(piece.entry - reach / 2 + time * (ring % 2 ? -210 : 170) * (ring ? 1 : 0));
+            c.lineDashOffset = -(piece.entry - reach / 2 + time * (ring % 2 ? -130 : 105) * (ring ? 1 : 0));
           } else {
             c.setLineDash([]);
           }
@@ -172,7 +175,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       for (let i = 0; i < count; i++) {
         const angle = -Math.PI * (0.08 + 0.84 * ((i + random() * 0.7) / count));
         const speed = force * (0.55 + random() * 0.6);
-        drops.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 2.4 + random() * random() * 8, born: now, life: 0.62 + random() * 0.3 });
+        drops.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 2.4 + random() * random() * 8, born: now, life: 0.8 + random() * 0.35 });
       }
     };
     const paintDrops = (now: number, colour: Colour) => {
@@ -184,11 +187,11 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
           drops.splice(i, 1);
           continue;
         }
-        const vy = drop.vy + 1500 * age;
+        const vy = drop.vy + 1050 * age;
         const size = drop.r * (1 - Math.pow(age / drop.life, 3));
         const stretch = clamp(Math.hypot(drop.vx, vy) / 900, 0, 0.7);
         c.beginPath();
-        c.ellipse(drop.x + drop.vx * age, drop.y + drop.vy * age + 750 * age * age, size * (1 + stretch), size * (1 - stretch * 0.4), Math.atan2(vy, drop.vx), 0, TAU);
+        c.ellipse(drop.x + drop.vx * age, drop.y + drop.vy * age + 525 * age * age, size * (1 + stretch), size * (1 - stretch * 0.4), Math.atan2(vy, drop.vx), 0, TAU);
         c.fill();
       }
     };
@@ -219,13 +222,15 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       return { x: box.left, y: box.top + box.height / 2 - (wide * LOGO.h) / LOGO.w / 2, scale: wide / LOGO.w, colour: (colour?.slice(0, 3) ?? [235, 231, 224]) as Colour };
     };
 
-    const FALL = 0.34;
-    const TRACE = 0.78;
-    const NAME = 1.02;
-    const HOLD = 0.34;
-    const FLIGHT = 0.95;
+    const FALL = 0.42;
+    const TRACE = 1.05;
+    const NAME = 1.45;
+    const HOLD = 0.16;
+    const FLIGHT = 1.35;
     let time = 0;
+    let beat = 1 / 60;
     let flood = 0;
+    let flow = 0;
     let named = -1;
     let landed = false;
     let flying = -1;
@@ -249,27 +254,41 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       root.classList.remove('entry-active');
       loader.remove();
       delete root.dataset.entryMode;
+      root.style.removeProperty('--entry-page');
+      root.removeAttribute('data-entry-lift');
       window.dispatchEvent(new Event('lufi-entry-done'));
     };
 
     const paint = (now: number) => {
       // Runs on its own clock: a busy moment slows the drawing down instead of skipping part of it.
-      const delta = Math.min((now - last) / 1000, 0.04) * pace;
+      // Averaging the frame length hides small timing jitter.
+      beat += (Math.min((now - last) / 1000, 0.034) - beat) * 0.25;
+      const delta = beat * pace;
       last = now;
       time += delta;
 
       // Loading drives the flood. It can never look finished before it is.
       const tracing = span(time, FALL, FALL + TRACE);
       const goal = assetsDone ? 1 : assetRatio * 0.72;
-      if (tracing > 0.55) flood = Math.min(goal, flood + delta * 1.7);
-      if (flood >= 1 && named < 0) named = time;
+      if (tracing > 0.42) {
+        // The liquid picks up and loses speed rather than starting and stopping.
+        const room = clamp((goal - flood) / 0.16);
+        flow += ((goal >= 1 ? 1.25 : 1.25 * room) - flow) * (1 - Math.exp(-delta * 7));
+        flood = Math.min(goal, flood + delta * flow);
+      }
+      // The name sets off while the last of the mark is still filling.
+      if (assetsDone && flood >= 0.8 && named < 0) named = time;
       const naming = named < 0 ? 0 : (time - named) / NAME;
       if (flying < 0 && named >= 0 && time - named > NAME + HOLD) flying = time;
       const flight = flying < 0 ? 0 : clamp((time - flying) / FLIGHT);
-      const travel = easeInOut(flight);
+      const travel = glide(flight);
+      if (flight > 0 && !root.hasAttribute('data-entry-lift')) {
+        root.setAttribute('data-entry-lift', '');
+        window.dispatchEvent(new Event('lufi-entry-lift'));
+      }
 
       // The mark opens centre stage, then makes room for the name.
-      const slide = easeInOut(clamp(naming / 0.62));
+      const slide = ease(clamp(naming / 0.8));
       const fit = Math.min(width * 0.7, 600, height * 0.9) / LOGO.w;
       const solo = Math.min(fit * 1.75, (height * 0.42) / LOGO.h);
       let scale = mix(solo, fit, slide);
@@ -284,9 +303,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
 
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, width, height);
-      c.globalAlpha = 1 - easeInOut(span(flight, 0.05, 0.85));
-      c.fillStyle = css(INK);
-      c.fillRect(0, 0, width, height);
+      if (flight > 0) root.style.setProperty('--entry-page', Math.max(0.001, ease(span(flight, 0, 0.92))).toFixed(3));
       c.globalAlpha = nest || !flight ? 1 : 1 - travel;
       c.translate(x, y);
       c.scale(scale, scale);
@@ -294,10 +311,10 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
 
       // The first drop falls into the mark's round opening.
       const fall = span(time, 0, FALL);
-      const drain = easeInOut(span(flood, 0.25, 0.95));
+      const drain = ease(span(flood, 0.25, 0.95));
       if (drain < 1) {
         const from = LOGO.y - (height / 2) / scale - 120;
-        const squash = landed ? Math.exp(-(time - FALL) * 9) * Math.cos((time - FALL) * 26) * 0.34 : -0.42 * fall;
+        const squash = landed ? Math.exp(-(time - FALL) * 6.5) * Math.cos((time - FALL) * 17) * 0.26 : -0.42 * fall;
         c.fillStyle = css(CINNABAR);
         c.beginPath();
         c.ellipse(HOLE.x, mix(from, HOLE.y, fall * fall), HOLE.r * (1 + squash) * (1 - drain), HOLE.r * (1 - squash) * (1 - drain), 0, 0, TAU);
@@ -305,30 +322,30 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       }
       if (fall >= 1 && !landed) {
         landed = true;
-        splash(HOLE.x, HOLE.y, 11, 620, time);
+        splash(HOLE.x, HOLE.y, 11, 520, time);
       }
 
       const settle = nest ? travel : 0;
       const target = nest?.colour ?? CINNABAR;
-      pour(mark, tracing, flood, time, blend(blend(CINNABAR, COAL, easeInOut(span(naming, 0.12, 0.7))), target, settle), INK);
+      pour(mark, tracing, flood, time, blend(blend(CINNABAR, COAL, ease(span(naming, 0.12, 0.7))), target, settle), INK);
       letters.forEach((letter, index) => {
-        const start = 0.1 + index * 0.095;
-        const progress = span(naming, start, start + 0.52);
+        const start = 0.12 + index * 0.085;
+        const progress = span(naming, start, start + 0.54);
         if (progress <= 0) return;
         if (!splashed.has(letter)) {
           splashed.add(letter);
           const at = letter.points[Math.floor((letter.entry / letter.length) * letter.points.length) % letter.points.length];
-          splash(at[0], at[1] - 6, 3, 380, time);
+          splash(at[0], at[1] - 6, 2, 300, time);
         }
-        const rise = 1 - easeBack(clamp(progress * 1.5));
+        const rise = 1 - settleOut(progress);
         c.save();
-        c.translate(0, rise * 34);
-        pour(letter, clamp(progress * 1.5), span(progress, 0.3, 1), time, blend(CINNABAR, target, settle), INK);
+        c.translate(0, rise * 26);
+        pour(letter, clamp(progress * 1.35), span(progress, 0.24, 1), time, blend(CINNABAR, target, settle), INK);
         c.restore();
       });
       paintDrops(time, CINNABAR);
 
-      if (!shown && flight > 0.42) {
+      if (!shown && flight > 0.5) {
         shown = true;
         reveal();
       }
@@ -419,6 +436,7 @@ const shapes = [...source.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1
       c.fillStyle = css(CINNABAR);
       letters.forEach((letter) => c.fill(letter.exact, 'evenodd'));
       await loadAssets();
+      root.style.setProperty('--entry-page', '1');
       reveal();
       try { await loader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).finished; } catch {}
       finish();
