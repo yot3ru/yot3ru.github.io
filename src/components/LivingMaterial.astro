@@ -149,6 +149,37 @@ const { priority = false } = Astro.props;
         let lastFrame = 0;
         let elapsed = 0;
 
+        // The liquid is soft by nature, so it can be drawn smaller without looking different.
+        // If a device falls behind, it steps down until the page is smooth, then stays there.
+        const steps = [1, 0.78, 0.6, 0.46];
+        const pace = { step: 0, frames: -20, total: 0, before: 0, done: false };
+        const watchPace = (gap: number) => {
+          if (pace.done || gap > 250) return;
+          pace.frames += 1;
+          if (pace.frames <= 0) return;
+          pace.total += gap;
+          if (pace.frames < 36) return;
+          const average = pace.total / pace.frames;
+          if (pace.before && average > pace.before * 0.92) {
+            // Drawing less did not help (a phone in low-power mode, for example): undo it.
+            pace.step -= 1;
+            pace.done = true;
+            resize();
+            return;
+          }
+          if (average > 19.5 && pace.step < steps.length - 1) {
+            pace.before = average;
+            pace.step += 1;
+            pace.frames = -6;
+            pace.total = 0;
+            resize();
+            return;
+          }
+          pace.done = pace.step > 0 || average < 17.5;
+          pace.frames = 0;
+          pace.total = 0;
+        };
+
         const draw = () => {
           if (gl.isContextLost()) return;
           gl.viewport(0, 0, canvas.width, canvas.height);
@@ -163,7 +194,7 @@ const { priority = false } = Astro.props;
         };
         const resize = () => {
           const rect = root.getBoundingClientRect();
-          const ratio = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(1, rect.width));
+          const ratio = Math.min(devicePixelRatio || 1, 1.5, 2000 / Math.max(1, rect.width)) * steps[pace.step];
           const width = Math.max(1, Math.round(rect.width * ratio));
           const height = Math.max(1, Math.round(rect.height * ratio));
           if (canvas.width !== width || canvas.height !== height) {
@@ -177,6 +208,7 @@ const { priority = false } = Astro.props;
           frameId = requestAnimationFrame(tick);
           const frameGap = 1000 / 60;
           if (now - lastFrame < frameGap - 1) return;
+          watchPace(now - lastFrame);
           const delta = Math.min((now - lastFrame) / 1000, 1 / 30);
           lastFrame = now;
           const positionEase = 1 - Math.exp(-delta * 13);
@@ -202,6 +234,8 @@ const { priority = false } = Astro.props;
             if (!running) {
               running = true;
               lastFrame = performance.now() - 1000 / 60;
+              pace.frames = Math.min(pace.frames, -20);
+              pace.total = 0;
               frameId = requestAnimationFrame(tick);
             }
           } else {

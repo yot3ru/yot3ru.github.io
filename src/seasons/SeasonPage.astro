@@ -1,0 +1,8 @@
+---
+import { isOn } from './seasons';
+
+// Anything a season lays over the whole page, such as falling snow.
+const parts = Object.entries(import.meta.glob<{ default: any }>('./*/Page.astro', { eager: true })).filter(([path]) => isOn(path));
+---
+
+{parts.map(([, { default: Part }]) => <Part />)}

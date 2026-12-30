@@ -1,0 +1,175 @@
+---
+// The year being welcomed. Checked again in the browser, so a January visit is never a year out.
+const now = new Date(Date.now() + 330 * 60000);
+const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
+---
+
+<canvas class="ny-sky" data-ny-sky aria-hidden="true"></canvas>
+<div class="ny" data-ny>
+  <p class="ny__lockup">
+    <span class="ny__greeting">Happy New Year</span>
+    <span class="ny__year" data-ny-year aria-label={year}>{[...year].map((digit) => <span aria-hidden="true">{digit}</span>)}</span>
+  </p>
+  <p class="ny__wish">Wishing you health, happiness and good people around you.</p>
+</div>
+
+<style>
+  .ny,
+  .ny-sky {
+    display: none;
+  }
+
+  :global(html[data-season='new-year']) .ny-sky {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  :global(html[data-season='new-year'] .hero__content) {
+    position: relative;
+    z-index: 2;
+  }
+
+  :global(html[data-season='new-year']) .ny {
+    --year: clamp(8.4rem, min(44vw, 27svh), 20rem);
+    position: relative;
+    z-index: 2;
+    display: block;
+    margin-top: 2.5rem;
+    padding-bottom: clamp(2.5rem, 6svh, 4rem);
+  }
+
+  .ny__lockup {
+    position: relative;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .ny__year {
+    display: flex;
+    margin-left: -0.045em;
+    color: var(--red);
+    font-family: Funnel, Arial, sans-serif;
+    font-size: var(--year);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.78;
+    letter-spacing: 0;
+  }
+
+  .ny__year span {
+    display: block;
+    margin-right: -0.055em;
+  }
+
+  /* Sits across the shoulders of the numerals and shares both their edges, so the two read as one line. */
+  .ny__greeting {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin: 0 0 -0.27em 0;
+    color: var(--bone);
+    font-family: Zodiak, Georgia, serif;
+    font-size: calc(var(--year) * 0.257);
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .ny__wish {
+    margin: 1.4rem 0 0;
+    max-width: 30ch;
+    color: var(--bone);
+    font-size: clamp(1.05rem, 1.45vw, 1.45rem);
+    line-height: 1.45;
+  }
+
+  .ny__greeting,
+  .ny__wish,
+  .ny__year {
+    transition:
+      opacity 700ms var(--ease-out-soft),
+      transform 900ms var(--ease-out-primary);
+  }
+
+  .ny__year {
+    transition: opacity 420ms linear;
+  }
+
+  .ny:not([data-lit]) .ny__year {
+    opacity: 0;
+  }
+
+  .ny:not([data-lit]) :is(.ny__greeting, .ny__wish) {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  .ny[data-lit] .ny__greeting {
+    transition-delay: 160ms;
+  }
+
+  .ny[data-lit] .ny__wish {
+    transition-delay: 380ms;
+  }
+
+  /* Phones held sideways: the year takes the empty right side instead of dropping below the fold. */
+  @media (max-height: 560px) and (min-width: 600px) {
+    :global(html[data-season='new-year']) .ny {
+      --year: min(36svh, 14.5vw);
+      position: absolute;
+      right: var(--p);
+      bottom: clamp(1.5rem, 9svh, 3rem);
+      margin: 0;
+      padding: 0;
+    }
+
+    .ny__wish {
+      margin-top: 0.9rem;
+      max-width: calc(var(--year) * 2.15);
+      font-size: 0.9rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ny .ny__greeting,
+    .ny .ny__wish,
+    .ny .ny__year {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none;
+    }
+
+    :global(html[data-season='new-year']) .ny-sky {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { colomboDate } from '../kit/maths';
+  import { reducedMotion } from '../kit/stage';
+
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const sky = document.querySelector<HTMLCanvasElement>('[data-ny-sky]');
+  const greeting = document.querySelector<HTMLElement>('[data-ny]');
+  const yearLine = document.querySelector<HTMLElement>('[data-ny-year]');
+
+  if (document.documentElement.dataset.season === 'new-year' && hero && sky && greeting && yearLine) {
+    const today = colomboDate();
+    const year = String(today.getUTCFullYear() + (today.getUTCMonth() > 5 ? 1 : 0));
+    yearLine.setAttribute('aria-label', year);
+    [...yearLine.children].forEach((digit, index) => { digit.textContent = year[index]; });
+
+    // The show is only downloaded while the season is on.
+    if (reducedMotion()) greeting.dataset.lit = '';
+    else import('./show').then(({ play }) => play(hero, sky, greeting, yearLine)).catch(() => { greeting.dataset.lit = ''; });
+  }
+</script>

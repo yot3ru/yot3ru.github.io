@@ -1,0 +1,16 @@
+---
+import { seasons } from './seasons';
+---
+
+{/* Decides the season before the first paint, in Colombo time, so nothing flashes in or out. */}
+{seasons.length > 0 && (
+  <script is:inline define:vars={{ seasons }}>
+    (() => {
+      const asked = new URLSearchParams(location.search).get('season');
+      const today = new Date(Date.now() + 330 * 60000).toISOString().slice(5, 10);
+      const inRange = ({ from, to }) => (from <= to ? today >= from && today <= to : today >= from || today <= to);
+      const active = asked ? seasons.find((season) => season.id === asked) : seasons.find(inRange);
+      if (active) document.documentElement.dataset.season = active.id;
+    })();
+  </script>
+)}

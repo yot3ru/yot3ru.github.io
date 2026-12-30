@@ -1,0 +1,8 @@
+---
+import { isOn } from './seasons';
+
+// Anything a season adds inside the hero.
+const parts = Object.entries(import.meta.glob<{ default: any }>('./*/Hero.astro', { eager: true })).filter(([path]) => isOn(path));
+---
+
+{parts.map(([, { default: Part }]) => <Part />)}

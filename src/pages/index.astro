@@ -5,6 +5,7 @@ import LivingMaterial from '../components/LivingMaterial.astro';
 import LabGallery from '../components/LabGallery.astro';
 import VideoShowcase from '../components/VideoShowcase.astro';
 import ReviewsSection from '../components/ReviewsSection.astro';
+import SeasonHero from '../seasons/SeasonHero.astro';
 import { photographyRows } from '../data/photographyWork';
 ---
 
@@ -15,6 +16,7 @@ import { photographyRows } from '../data/photographyWork';
     <div class="hero__content">
       <h1 id="hero-title" class="hero__statement" aria-label="Make something worth noticing."><span class="motion-line"><span>Make something</span></span><span class="motion-line"><em class="hero__phrase" aria-hidden="true" data-hero-phrase>worth noticing.</em></span></h1>
     </div>
+    <SeasonHero />
   </section>
 
   <section class="intro section-pad" id="point-of-view" aria-labelledby="intro-title" data-motion-section data-surface="light">
