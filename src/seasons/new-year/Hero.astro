@@ -7,8 +7,9 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
 <canvas class="ny-sky" data-ny-sky aria-hidden="true"></canvas>
 <div class="ny" data-ny>
   <p class="ny__lockup">
-    <span class="ny__greeting">Happy New Year</span>
-    <span class="ny__year" data-ny-year aria-label={year}>{[...year].map((digit) => <span aria-hidden="true">{digit}</span>)}</span>
+    <span class="ny__greeting">Happy <span>New Year</span></span>
+    <span class="ny__year"><span data-ny-year>{year}</span></span>
+    <svg class="ny__star" viewBox="-10 -30 20 60" aria-hidden="true"><path d="M0-30C1-8.5 2.8-2 10 0 2.8 2 1 8.5 0 30-1 8.5-2.8 2-10 0-2.8-2-1-8.5 0-30Z" /></svg>
   </p>
   <p class="ny__wish">Wishing you health, happiness and good people around you.</p>
 </div>
@@ -34,12 +35,13 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
     z-index: 2;
   }
 
+  /* `--year` is the type size of the numerals. Everything in the lockup hangs off it. */
   :global(html[data-season='new-year']) .ny {
-    --year: clamp(8.4rem, min(44vw, 27svh), 20rem);
+    --year: min(38vw, 42svh, 34rem);
     position: relative;
     z-index: 2;
     display: block;
-    margin-top: 2.5rem;
+    margin-top: 2rem;
     padding-bottom: clamp(2.5rem, 6svh, 4rem);
   }
 
@@ -48,43 +50,81 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
     width: max-content;
     max-width: 100%;
     margin: 0;
-  }
-
-  .ny__year {
-    display: flex;
-    margin-left: -0.045em;
-    color: var(--red);
-    font-family: Funnel, Arial, sans-serif;
     font-size: var(--year);
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    line-height: 0.78;
-    letter-spacing: 0;
+    line-height: 1;
   }
 
-  .ny__year span {
+  /* Zodiak's swelling italic, set close enough to interlock, lit from above like the liquid behind it. */
+  .ny__year {
     display: block;
-    margin-right: -0.055em;
-  }
-
-  /* Sits across the shoulders of the numerals and shares both their edges, so the two read as one line. */
-  .ny__greeting {
     position: relative;
-    z-index: 1;
-    display: block;
-    margin: 0 0 -0.27em 0;
-    color: var(--bone);
+    width: 2.32em;
+    max-width: 100%;
+    height: 0.73em;
+  }
+
+  .ny__year > span {
+    position: absolute;
+    left: -0.2em;
+    /* Drops the line box so the numerals stand exactly on the bottom edge. */
+    bottom: -0.345em;
+    width: max-content;
+    padding: 0.1em 0.3em 0.1em 0.2em;
+    background: linear-gradient(172deg, #e0686a 24%, #cd474c 52%, #a3373b 88%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: var(--red);
+    -webkit-text-fill-color: transparent;
     font-family: Zodiak, Georgia, serif;
-    font-size: calc(var(--year) * 0.257);
     font-style: italic;
     font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
+    line-height: 1.2;
+    letter-spacing: -0.095em;
     white-space: nowrap;
   }
 
+  /* The last spark comes to rest inside the zero. */
+  .ny__star {
+    position: absolute;
+    left: 0.832em;
+    bottom: 0.17em;
+    width: 0.115em;
+    height: 0.36em;
+    overflow: visible;
+    fill: var(--bone);
+    transform: rotate(14deg);
+  }
+
+  .ny__greeting {
+    display: block;
+    margin: 0 0 0.36em 0.01em;
+    color: var(--bone);
+    font-family: Funnel, Arial, sans-serif;
+    font-size: 0.19em;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  /* With room to spare, the greeting takes the space the seven leaves beside its stem. */
+  @media (min-width: 1100px) and (min-height: 561px) {
+    .ny__greeting {
+      position: absolute;
+      left: calc(2.09em / 0.15);
+      bottom: -0.16em;
+      margin: 0;
+      font-size: 0.15em;
+      line-height: 0.96;
+    }
+
+    .ny__greeting span {
+      display: block;
+    }
+  }
+
   .ny__wish {
-    margin: 1.4rem 0 0;
+    margin: 1.75rem 0 0;
     max-width: 30ch;
     color: var(--bone);
     font-size: clamp(1.05rem, 1.45vw, 1.45rem);
@@ -92,8 +132,7 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
   }
 
   .ny__greeting,
-  .ny__wish,
-  .ny__year {
+  .ny__wish {
     transition:
       opacity 700ms var(--ease-out-soft),
       transform 900ms var(--ease-out-primary);
@@ -103,8 +142,31 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
     transition: opacity 420ms linear;
   }
 
+  .ny__star {
+    transition:
+      opacity 500ms ease-out 260ms,
+      transform 1100ms var(--ease-out-primary) 260ms;
+  }
+
+  .ny[data-lit] .ny__star path {
+    animation: ny-twinkle 5.2s ease-in-out 2.4s infinite;
+  }
+
+  @keyframes ny-twinkle {
+    0%,
+    72%,
+    100% { transform: none; opacity: 1; }
+    80% { transform: scale(0.72, 0.6); opacity: 0.6; }
+    88% { transform: scale(1.12, 1.1); opacity: 1; }
+  }
+
   .ny:not([data-lit]) .ny__year {
     opacity: 0;
+  }
+
+  .ny:not([data-lit]) .ny__star {
+    opacity: 0;
+    transform: rotate(-50deg) scale(0.2);
   }
 
   .ny:not([data-lit]) :is(.ny__greeting, .ny__wish) {
@@ -123,7 +185,7 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
   /* Phones held sideways: the year takes the empty right side instead of dropping below the fold. */
   @media (max-height: 560px) and (min-width: 600px) {
     :global(html[data-season='new-year']) .ny {
-      --year: min(36svh, 14.5vw);
+      --year: min(34svh, 14vw);
       position: absolute;
       right: var(--p);
       bottom: clamp(1.5rem, 9svh, 3rem);
@@ -133,7 +195,7 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
 
     .ny__wish {
       margin-top: 0.9rem;
-      max-width: calc(var(--year) * 2.15);
+      max-width: calc(var(--year) * 2.3);
       font-size: 0.9rem;
     }
   }
@@ -145,6 +207,16 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
       opacity: 1 !important;
       transform: none !important;
       transition: none;
+    }
+
+    .ny .ny__star {
+      opacity: 1 !important;
+      transform: rotate(14deg) !important;
+      transition: none;
+    }
+
+    .ny .ny__star path {
+      animation: none !important;
     }
 
     :global(html[data-season='new-year']) .ny-sky {
@@ -165,8 +237,7 @@ const year = String(now.getUTCFullYear() + (now.getUTCMonth() > 5 ? 1 : 0));
   if (document.documentElement.dataset.season === 'new-year' && hero && sky && greeting && yearLine) {
     const today = colomboDate();
     const year = String(today.getUTCFullYear() + (today.getUTCMonth() > 5 ? 1 : 0));
-    yearLine.setAttribute('aria-label', year);
-    [...yearLine.children].forEach((digit, index) => { digit.textContent = year[index]; });
+    yearLine.textContent = year;
 
     // The show is only downloaded while the season is on.
     if (reducedMotion()) greeting.dataset.lit = '';

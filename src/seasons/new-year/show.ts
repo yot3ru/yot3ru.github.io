@@ -24,7 +24,6 @@ const advance = <T>(list: T[], step: (item: T) => boolean) => {
 };
 
 export const play = (hero: HTMLElement, sky: HTMLCanvasElement, greeting: HTMLElement, yearLine: HTMLElement) => {
-  const digits = [...yearLine.children] as HTMLElement[];
   const stars = colours.map((colour) => star(colour));
   const light = glow('217,96,95');
   const sparks: Spark[] = [];
@@ -42,26 +41,33 @@ export const play = (hero: HTMLElement, sky: HTMLCanvasElement, greeting: HTMLEl
   /** Points spread evenly inside the numerals, in hero coordinates. */
   const readYear = () => {
     const base = hero.getBoundingClientRect();
-    const boxes = digits.map((digit) => digit.getBoundingClientRect());
-    const left = Math.floor(boxes[0].left - base.left);
-    const top = Math.floor(boxes[0].top - base.top);
+    const box = yearLine.getBoundingClientRect();
+    const left = Math.floor(box.left - base.left);
+    const top = Math.floor(box.top - base.top);
     const style = getComputedStyle(yearLine);
     const size = Number.parseFloat(style.fontSize);
-    const page = document.createElement('canvas');
-    page.width = Math.ceil(boxes[boxes.length - 1].right - base.left - left + size * 0.2);
-    page.height = Math.ceil(boxes[0].height + size * 0.3);
-    const p = page.getContext('2d', { willReadFrequently: true });
     const points: [number, number][] = [];
-    if (!p) return points;
-    p.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+    const page = document.createElement('canvas');
+    page.width = Math.ceil(box.width);
+    page.height = Math.ceil(box.height);
+    const p = page.getContext('2d', { willReadFrequently: true });
+    const text = yearLine.firstChild;
+    if (!p || !text) return points;
+    p.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
     const { fontBoundingBoxAscent: rise, fontBoundingBoxDescent: drop } = p.measureText('0');
-    const baseline = (boxes[0].height - rise - drop) / 2 + rise + size * 0.1;
-    boxes.forEach((box, index) => p.fillText(digits[index].textContent ?? '', box.left - base.left - left, baseline));
+    const baseline = (box.height - rise - drop) / 2 + rise;
+    const range = document.createRange();
+    for (let i = 0; i < (text.textContent ?? '').length; i++) {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      p.fillText(range.toString(), range.getBoundingClientRect().left - base.left - left, baseline);
+    }
     const { data } = p.getImageData(0, 0, page.width, page.height);
-    cell = Math.max(3.6, size / 32);
+    // Fine enough to hold the thin strokes, coarse enough to stay light.
+    cell = Math.max(3, size / 62);
     for (let y = cell / 2; y < page.height; y += cell) {
       for (let x = cell / 2; x < page.width; x += cell) {
-        if (data[(Math.floor(y) * page.width + Math.floor(x)) * 4 + 3] > 120) points.push([left + x, top + y - size * 0.1]);
+        if (data[(Math.floor(y) * page.width + Math.floor(x)) * 4 + 3] > 120) points.push([left + x, top + y]);
       }
     }
     return points;
@@ -245,7 +251,7 @@ export const play = (hero: HTMLElement, sky: HTMLCanvasElement, greeting: HTMLEl
       current = ready;
       const heroBox = hero.getBoundingClientRect();
       const box = yearLine.getBoundingClientRect();
-      launch(ready, box.left - heroBox.left + box.width * 0.56, box.top - heroBox.top + box.height * 0.12, true);
+      launch(ready, box.left - heroBox.left + box.width * 0.46, box.top - heroBox.top + box.height * 0.3, true);
     },
     paint,
     resized: () => {
